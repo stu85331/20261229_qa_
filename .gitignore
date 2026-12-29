@@ -1,0 +1,17 @@
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python environments, bytecode, and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.uv-cache/
+.uv-python/
+
+# Local logs
+*.log
