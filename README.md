@@ -39,6 +39,17 @@ SUPABASE_KEY=your-publishable-key
 
 瀏覽 http://localhost:8502 。原有的資料表測試頁可繼續使用 8501。
 
+## Streamlit Community Cloud 部署
+
+部署時選擇 `main` 分支及 `main.py`，Python 版本可選擇 3.13。已部署的 APP 可從 Streamlit 工作區開啟 App settings，在 Secrets 頁籤填入以下 TOML 設定並儲存。內容請替換為本機 `.env` 中的實際值。
+
+```toml
+SUPABASE_URL = "https://your-project.supabase.co"
+SUPABASE_KEY = "your-publishable-key"
+```
+
+雲端 APP 會讀取 Streamlit Secrets；本機執行仍可使用 `.env`。請勿將實際憑證加入 GitHub 倉庫。
+
 ## Supabase 資料表
 
 使用 public.qa_512，欄位如下。

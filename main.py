@@ -54,12 +54,23 @@ CSS = """
 
 
 def connection_settings():
-    """讀取專案 .env 或環境變數，避免將憑證寫進程式碼。"""
+    """讀取 Streamlit Secrets、環境變數或本機 .env。"""
     config = dotenv_values(BASE_DIR / ".env", encoding="utf-8-sig")
-    url = os.getenv("SUPABASE_URL") or config.get("SUPABASE_URL") or ""
+    try:
+        secrets = st.secrets.to_dict()
+    except FileNotFoundError:
+        secrets = {}
+    url = (
+        os.getenv("SUPABASE_URL")
+        or secrets.get("SUPABASE_URL")
+        or config.get("SUPABASE_URL")
+        or ""
+    )
     key = (
         os.getenv("SUPABASE_KEY")
         or os.getenv("SUPABASE_PUBLISHABLE_KEY")
+        or secrets.get("SUPABASE_KEY")
+        or secrets.get("SUPABASE_PUBLISHABLE_KEY")
         or config.get("SUPABASE_KEY")
         or config.get("SUPABASE_PUBLISHABLE_KEY")
         or ""
@@ -186,7 +197,7 @@ def main():
     )
     url, key = connection_settings()
     if not url or not key:
-        st.warning("尚未設定 Supabase 連線。請在專案 .env 填入 SUPABASE_URL 與 SUPABASE_KEY。")
+        st.warning("尚未設定 Supabase 連線。請在 Streamlit App settings 的 Secrets（雲端部署）或專案 .env（本機執行）設定 SUPABASE_URL 與 SUPABASE_KEY。")
 
     if "messages" not in st.session_state:
         st.session_state.messages = [
