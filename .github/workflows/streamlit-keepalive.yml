@@ -38,22 +38,45 @@ jobs:
           python - <<'PY'
           import os
           import re
-          from playwright.sync_api import sync_playwright
+          import time
+          from urllib.parse import urlsplit
+          from playwright.sync_api import Error, sync_playwright
 
-          with sync_playwright() as playwright:
-              browser = playwright.chromium.launch()
-              page = browser.new_page()
-              page.goto(os.environ['STREAMLIT_APP_URL'], wait_until='domcontentloaded', timeout=120_000)
+          def visit_app():
+              app_url = os.environ['STREAMLIT_APP_URL']
+              app_host = urlsplit(app_url).netloc
+              with sync_playwright() as playwright:
+                  browser = playwright.chromium.launch()
+                  page = browser.new_page()
+                  page.goto(app_url, wait_until='domcontentloaded', timeout=120_000)
 
-              app_heading = page.get_by_role('heading', name='AI 線上客服系統', exact=True)
-              wake_button = page.get_by_role('button', name=re.compile(r'get this app back up|wake up', re.IGNORECASE))
-              app_heading.or_(wake_button).first.wait_for(state='visible', timeout=180_000)
+                  wake_requested = False
+                  deadline = time.monotonic() + 300
+                  while time.monotonic() < deadline:
+                      # Community Cloud embeds the application in a same-origin iframe.
+                      for frame in page.frames:
+                          if urlsplit(frame.url).netloc != app_host:
+                              continue
+                          try:
+                              heading = frame.get_by_role('heading', name='AI 線上客服系統', exact=True)
+                              if heading.is_visible():
+                                  print('Streamlit app loaded successfully.', flush=True)
+                                  browser.close()
+                                  return
 
-              if wake_button.is_visible():
-                  print('The app is asleep; requesting wake-up.', flush=True)
-                  wake_button.click()
+                              if not wake_requested:
+                                  wake_button = frame.get_by_role('button', name=re.compile(r'get this app back up|wake up', re.IGNORECASE))
+                                  if wake_button.is_visible():
+                                      print('The app is asleep; requesting wake-up.', flush=True)
+                                      wake_button.click(timeout=15_000)
+                                      wake_requested = True
+                          except Error:
+                              # The cloud page can replace its iframe during startup.
+                              continue
 
-              app_heading.wait_for(state='visible', timeout=240_000)
-              print('Streamlit app loaded successfully.', flush=True)
-              browser.close()
+                      page.wait_for_timeout(2000)
+
+                  raise RuntimeError('Timed out waiting for the Streamlit app to load.')
+
+          visit_app()
           PY
